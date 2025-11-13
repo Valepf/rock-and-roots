@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Rock & Roots • COMPLETE</title>
+  <style>
+    html,body{height:100%;margin:0;background:#0e0e10;color:#eee;font-family:system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif;touch-action:none}
+    #game{display:flex;align-items:center;justify-content:center;height:100%}
+    .hud{position:fixed;left:12px;top:12px;z-index:5;font-size:14px;line-height:1.35}
+    .hud kbd{background:#222;border:1px solid #444;border-bottom-width:2px;border-radius:4px;padding:2px 6px}
+    .panel{position:fixed;right:12px;top:12px;background:rgba(0,0,0,.35);padding:10px 12px;border:1px solid #444;border-radius:8px;width:330px;z-index:4}
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+    .row{display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap}
+    .meter{height:10px;width:300px;background:#222;border:1px solid #555;border-radius:6px;overflow:hidden;margin:6px 0}
+    .bar{height:100%;width:0%}
+    .rock{background:linear-gradient(90deg,#7c3aed,#38bdf8)}
+    .green{background:linear-gradient(90deg,#22c55e,#84cc16)}
+    .energy{background:linear-gradient(90deg,#f59e0b,#f97316)}
+    button{background:#1f2937;border:1px solid #374151;color:#e5e7eb;padding:8px;border-radius:8px;cursor:pointer}
+    button:disabled{opacity:.5;cursor:not-allowed}
+    .credit{position:fixed;right:12px;bottom:12px;opacity:.6}
+    .scoreboard{margin-top:8px;font-size:13px}
+    table{width:100%;border-collapse:collapse}
+    th,td{border-bottom:1px solid #334155;padding:4px 6px;text-align:left;font-size:12px}
+    .overlay{position:fixed;inset:0;background:linear-gradient(180deg,#0b0f14 0%,#0f172a 100%);display:flex;align-items:center;justify-content:center;z-index:10}
+    .card{width:min(880px,92%);background:rgba(0,0,0,.35);border:1px solid #334155;border-radius:16px;padding:20px}
+    .card h1{margin:0 0 12px 0}
+    .flex{display:flex;gap:12px;flex-wrap:wrap}
+    .opt{flex:1;min-width:260px;background:rgba(2,6,23,.35);border:1px solid #334155;border-radius:12px;padding:12px}
+    .opt h3{margin:4px 0}
+    .opt label{display:inline-flex;align-items:center;gap:6px;margin:4px 8px 4px 0}
+    .start-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+    .mobile{position:fixed;left:10px;bottom:10px;z-index:5;display:none}
+    .stick{width:120px;height:120px;border:2px solid #4b5563;border-radius:50%;position:relative;touch-action:none}
+    .knob{width:54px;height:54px;border:2px solid #94a3b8;border-radius:50%;position:absolute;left:33px;top:33px;background:rgba(148,163,184,.15)}
+    .buttons{position:fixed;right:10px;bottom:10px;display:none;z-index:5;gap:8px}
+    .btn{width:60px;height:60px;border:2px solid #64748b;border-radius:12px;background:rgba(2,6,23,.35);display:flex;align-items:center;justify-content:center;font-weight:700}
+    @media (max-width: 980px){
+      .mobile{display:block}
+      .buttons{display:flex}
+      .hud{display:none}
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@3/dist/phaser.js"></script>
+</head>
+<body>
+  <div id="start" class="overlay">
+    <div class="card">
+      <h1>Rock & Roots <small style="opacity:.8">• COMPLETE</small></h1>
+      <div class="flex">
+        <div class="opt">
+          <h3>Tutorial rápido</h3>
+          <p>Ella llena la casa de plantas u objetos; él toca riffs para ordenar la jungla. Evitá la <b>Selva total</b> (Verde 100%).</p>
+          <ul>
+            <li><b>WASD</b> moverse, <b>Q/W/E</b> notas, <b>Espacio</b> SOLO.</li>
+            <li>Panel derecho: plantar (Versus) u objetos (Co-op). Click en el mapa.</li>
+            <li>Cada bioma tiene un <b>objetivo</b>: cumplilo para ganar.</li>
+          </ul>
+        </div>
+        <div class="opt">
+          <h3>Modo y Nivel</h3>
+          <div>
+            <label><input type="radio" name="mode" value="versus" checked> Versus</label>
+            <label><input type="radio" name="mode" value="coop"> Co-op</label>
+          </div>
+          <div style="margin-top:6px">
+            <label><input type="radio" name="level" value="living" checked> Living</label>
+            <label><input type="radio" name="level" value="cocina"> Cocina</label>
+            <label><input type="radio" name="level" value="balcon"> Balcón</label>
+          </div>
+        </div>
+        <div class="opt">
+          <h3>Personaje</h3>
+          <div>
+            <label><input type="radio" name="char" value="guitarist" checked> Guitarrista (él)</label>
+            <label><input type="radio" name="char" value="valeria"> Valeria (ella)</label>
+          </div>
+          <p style="opacity:.8">El personaje seleccionado será el jugador 1.</p>
+        </div>
+      </div>
+      <div class="start-actions">
+        <button id="btnLoad">Cargar partida</button>
+        <button id="btnStart">Jugar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <div><b>Jugador 1:</b> WASD · Q/W/E · Espacio</div>
+  </div>
+
+  <div class="panel">
+    <div class="row">
+      <button id="btnVersus">Versus</button>
+      <button id="btnCoop">Co-op</button>
+      <span id="modeTag" style="opacity:.8"></span>
+    </div>
+    <div class="row">
+      <button id="btnLiving">Living</button>
+      <button id="btnCocina">Cocina</button>
+      <button id="btnBalcon">Balcón</button>
+      <span id="levelTag" style="opacity:.8"></span>
+    </div>
+    <div class="row">
+      <button id="btnPausa">Pausar</button>
+      <button id="btnOleada">Oleada</button>
+      <button id="btnGuardar">Guardar</button>
+      <button id="btnCargar">Cargar</button>
+      <span id="statusTag" style="opacity:.7"></span>
+    </div>
+
+    <div class="row">
+      <div style="min-width:130px">Rock Meter</div>
+      <div class="meter"><div id="rockBar" class="bar rock"></div></div>
+    </div>
+    <div class="row">
+      <div style="min-width:130px">Verde Zen</div>
+      <div class="meter"><div id="greenBar" class="bar green"></div></div>
+    </div>
+    <div class="row">
+      <div style="min-width:130px">Energía Ella</div>
+      <div class="meter"><div id="energyBar" class="bar energy"></div></div>
+    </div>
+    <div class="row" style="gap:16px">
+      <div><b>Puntaje:</b> <span id="score">0</span></div>
+      <div><b>Tiempo:</b> <span id="time">00:00</span></div>
+    </div>
+    <div class="row">
+      <div><b>Objetivo:</b> <span id="goalText"></span></div>
+    </div>
+    <div class="row">
+      <div><b>Progreso:</b> <span id="goalProg">—</span></div>
+    </div>
+
+    <div class="row"><b>Plantar / Objetos</b></div>
+    <div class="grid">
+      <button id="btnCactus">🌵 Cactus<br><small>35 ⚡</small></button>
+      <button id="btnCreeper">🌿 Trepadora<br><small>25 ⚡</small></button>
+      <button id="btnDormilona">💤 Dormilona<br><small>20 ⚡</small></button>
+      <button id="btnVeneno">☣️ Veneno<br><small>30 ⚡</small></button>
+      <button id="btnRebote">🔁 Rebote<br><small>28 ⚡</small></button>
+      <button id="btnEspinas">🛡️ Espinas<br><small>32 ⚡</small></button>
+      <button id="btnPurificador">💧 Purificador<br><small>25 ⚡</small></button>
+      <button id="btnAmplificador">🔊 Amplificador<br><small>30 ⚡</small></button>
+      <button id="btnVentilador">🌀 Ventilador<br><small>24 ⚡</small></button>
+    </div>
+
+    <div class="scoreboard">
+      <b>Récords (Top 5)</b>
+      <table id="board"><thead><tr><th>#</th><th>Modo</th><th>Nivel</th><th>Puntaje</th><th>Tiempo</th></tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+
+  <div class="mobile">
+    <div class="stick" id="stick"><div class="knob" id="knob"></div></div>
+  </div>
+  <div class="buttons">
+    <div class="btn" id="btnLow">Q</div>
+    <div class="btn" id="btnMid">W</div>
+    <div class="btn" id="btnHigh">E</div>
+    <div class="btn" id="btnSolo">★</div>
+  </div>
+
+  <div id="game"></div>
+  <div class="credit">Rock & Roots • COMPLETE</div>
+  <script src="./main.js"></script>
+</body>
+</html>
