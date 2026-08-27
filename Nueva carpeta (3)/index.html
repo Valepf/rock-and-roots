@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Rock & Roots</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+  <style>
+    :root{--bg:#090a0d;--panel:#11151b;--line:#343a46;--text:#f4f4f5;--muted:#a1a1aa;--rock:#d946ef;--green:#65a30d;--paw:#f59e0b}
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;background:radial-gradient(circle at 50% 20%,#21122a 0,#0b0d11 45%,#050608 100%);color:var(--text);font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif;overflow:hidden}
+    button,input{font:inherit}
+    button{border:1px solid #454b58;background:#171b22;color:#fff;border-radius:10px;padding:10px 15px;cursor:pointer;font-weight:700}
+    button:hover{background:#222833}
+    .primary{background:linear-gradient(135deg,#7c3aed,#db2777);border-color:#a855f7;font-size:18px}
+    .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,6,8,.94);z-index:40;padding:18px}
+    .hidden{display:none!important}
+    .menu-card{width:min(760px,95vw);max-height:92vh;overflow:auto;background:linear-gradient(180deg,rgba(24,24,30,.98),rgba(10,12,16,.98));border:1px solid #3f3f46;border-radius:22px;padding:26px;box-shadow:0 25px 80px rgba(0,0,0,.55)}
+    .logo{font-size:clamp(38px,8vw,74px);line-height:.9;margin:0;text-transform:uppercase;font-weight:1000;letter-spacing:-3px;text-shadow:4px 4px 0 #3f183f}
+    .logo span{color:#84cc16}
+    .tagline{color:#d4d4d8;margin:14px 0 24px;font-size:18px}
+    .menu-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+    .menu-actions .primary{grid-column:1/-1}
+    .name-row{display:flex;gap:10px;align-items:center;background:#0d1015;border:1px solid #303540;padding:12px;border-radius:12px}
+    .name-row input{flex:1;min-width:0;background:#050608;color:white;border:1px solid #414754;border-radius:8px;padding:9px}
+    .story{background:#11151b;border:1px solid #323844;border-radius:14px;padding:15px;margin-top:18px;color:#e4e4e7}
+    .story b{color:#bef264}
+    #game{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+    canvas{max-width:100%;max-height:100%}
+    #hud{position:fixed;left:14px;right:14px;top:12px;z-index:20;display:flex;gap:10px;align-items:flex-start;pointer-events:none}
+    .hud-card{background:rgba(5,7,10,.8);backdrop-filter:blur(5px);border:1px solid rgba(100,116,139,.45);border-radius:12px;padding:9px 11px;min-width:180px}
+    .hud-grow{flex:1;min-width:300px}
+    .label{display:flex;justify-content:space-between;gap:10px;font-size:12px;font-weight:800;margin-bottom:4px}
+    .meter{height:11px;background:#242933;border:1px solid #424957;border-radius:99px;overflow:hidden}
+    .bar{height:100%;width:0;transition:width .15s linear}
+    #greenBar{background:linear-gradient(90deg,#4d7c0f,#84cc16,#bef264)}
+    #rockBar{background:linear-gradient(90deg,#7c3aed,#d946ef,#f0abfc)}
+    #dogBar{background:linear-gradient(90deg,#d97706,#f59e0b,#fde68a)}
+    #mission{font-weight:900;font-size:13px}
+    #status{font-size:12px;color:#fde68a;margin-top:4px;min-height:16px}
+    .stats{display:flex;gap:14px;font-size:13px;white-space:nowrap}
+    .stats b{font-size:16px}
+    #controlsHelp{position:fixed;left:14px;bottom:12px;z-index:20;background:rgba(5,7,10,.78);border:1px solid #374151;border-radius:10px;padding:8px 10px;font-size:12px;color:#d4d4d8;pointer-events:none}
+    #powerHint{position:fixed;right:14px;bottom:14px;z-index:21;background:linear-gradient(135deg,#92400e,#d97706);border:2px solid #fbbf24;border-radius:14px;padding:11px 14px;font-weight:1000;box-shadow:0 0 30px rgba(245,158,11,.25);pointer-events:none;opacity:.35;transition:.2s}
+    #powerHint.ready{opacity:1;transform:scale(1.04)}
+    .content h2{margin-top:0}
+    .content p,.content li{line-height:1.55;color:#e4e4e7}
+    .key{display:inline-block;background:#090b0f;border:1px solid #525866;border-bottom-width:3px;border-radius:6px;padding:2px 7px;font-weight:900}
+    table{width:100%;border-collapse:collapse;margin-top:12px}
+    th,td{padding:8px;border-bottom:1px solid #313642;text-align:left;font-size:13px}
+    .close-row{display:flex;justify-content:flex-end;margin-top:18px}
+    .mobile{display:none}
+    @media(max-width:980px){
+      #hud{left:6px;right:6px;top:5px;gap:5px;flex-wrap:wrap}.hud-card{padding:6px 8px;min-width:145px}.hud-grow{min-width:calc(100% - 10px)}
+      #controlsHelp{display:none}.mobile{display:block;position:fixed;z-index:30;touch-action:none}
+      #stick{left:12px;bottom:12px;width:112px;height:112px;border:2px solid #64748b;border-radius:50%;background:rgba(2,6,23,.28)}
+      #knob{position:absolute;left:31px;top:31px;width:48px;height:48px;border-radius:50%;background:rgba(226,232,240,.22);border:2px solid #cbd5e1}
+      #mobileBtns{right:10px;bottom:10px;display:grid;grid-template-columns:repeat(3,58px);gap:7px}
+      .mBtn{width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(30,41,59,.82);border:2px solid #94a3b8;font-weight:1000;user-select:none}
+      .mBtn.big{grid-column:1/3;border-radius:16px;width:123px;background:rgba(126,34,206,.82)}
+      .mBtn.dog{background:rgba(180,83,9,.85)}
+      #powerHint{display:none}
+    }
+  </style>
+</head>
+<body>
+  <div id="game"></div>
+
+  <div id="hud" class="hidden">
+    <div class="hud-card hud-grow">
+      <div id="mission">OBJETIVO: destruí 18 macetas antes de que la casa llegue a 100% verde</div>
+      <div id="status"></div>
+    </div>
+    <div class="hud-card">
+      <div class="label"><span>🌿 CASA VERDE</span><span id="greenText">0%</span></div><div class="meter"><div id="greenBar" class="bar"></div></div>
+      <div class="label" style="margin-top:6px"><span>🤘 ROCK</span><span id="rockText">0%</span></div><div class="meter"><div id="rockBar" class="bar"></div></div>
+      <div class="label" style="margin-top:6px"><span>🐾 POWER PERRAS</span><span id="dogText">0%</span></div><div class="meter"><div id="dogBar" class="bar"></div></div>
+    </div>
+    <div class="hud-card stats"><span>💥 <b id="destroyed">0</b>/18</span><span>⭐ <b id="score">0</b></span><span>⏱ <b id="time">00:00</b></span></div>
+  </div>
+
+  <div id="controlsHelp" class="hidden"><b>WASD/Flechas</b> mover · <b>J/K/L</b> riffs · <b>ESPACIO</b> Solo · <b>P</b> Power Perras</div>
+  <div id="powerHint" class="hidden">🐾 P — ¡POWER PERRAS!</div>
+
+  <div id="start" class="overlay">
+    <div class="menu-card">
+      <h1 class="logo">Rock <span>& Roots</span></h1>
+      <p class="tagline">Ella llena la casa de plantas. Él intenta recuperar el living a puro riff.</p>
+      <div class="name-row"><label for="playerName"><b>Jugador</b></label><input id="playerName" maxlength="18" placeholder="Tu nombre"></div>
+      <div class="story"><b>NIVEL 1 · EL LIVING</b><br>Ella recorre la habitación colocando macetas. Destruilas con la guitarra antes de que la barra <b>CASA VERDE</b> llegue al 100%.</div>
+      <div class="menu-actions">
+        <button id="btnPlay" class="primary">🎸 JUGAR</button>
+        <button id="btnHow">🎮 CÓMO JUGAR</button>
+        <button id="btnRecords">🏆 RÉCORDS</button>
+        <button id="btnCredits">🎬 CRÉDITOS</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="how" class="overlay hidden"><div class="menu-card content">
+    <h2>Cómo jugar</h2>
+    <p><span class="key">WASD</span> o flechas para moverte. Ella pone macetas en distintos rincones del living; vos no la atacás a ella, solo a las plantas.</p>
+    <p><span class="key">J</span> Grave: onda ancha. <span class="key">K</span> Riff: ataque rápido. <span class="key">L</span> Agudo: más daño.</p>
+    <p>Romper plantas llena la barra <b>ROCK</b>. Al 100%, <span class="key">ESPACIO</span> activa un solo que golpea todas las macetas.</p>
+    <p>También cargás <b>POWER PERRAS</b>. Al 100%, <span class="key">P</span> llama a las dos perras: corren a las macetas, <b>levantan la patita</b> y las secan. 🐾💦</p>
+    <p><b>Ganás</b> al destruir 18 macetas. <b>Perdés</b> si la casa llega a 100% verde.</p>
+    <div class="close-row"><button data-close="how">Volver</button></div>
+  </div></div>
+
+  <div id="records" class="overlay hidden"><div class="menu-card content">
+    <h2>🏆 Récords</h2>
+    <table><thead><tr><th>#</th><th>Jugador</th><th>Puntaje</th><th>Tiempo</th></tr></thead><tbody id="recordsBody"></tbody></table>
+    <div class="close-row"><button data-close="records">Volver</button></div>
+  </div></div>
+
+  <div id="credits" class="overlay hidden"><div class="menu-card content">
+    <h2>🎬 Créditos</h2>
+    <p><b>Idea y diseño:</b> Valepf</p>
+    <p><b>Concepto:</b> una guerra doméstica entre rock y plantas.</p>
+    <p><b>Personajes:</b> la plantadora, el guitarrista y las dos perras power-up.</p>
+    <p><b>Gameplay:</b> Phaser 3.</p>
+    <div class="close-row"><button data-close="credits">Volver</button></div>
+  </div></div>
+
+  <div id="stick" class="mobile"><div id="knob"></div></div>
+  <div id="mobileBtns" class="mobile">
+    <div id="mJ" class="mBtn">J</div><div id="mK" class="mBtn">K</div><div id="mL" class="mBtn">L</div>
+    <div id="mSolo" class="mBtn big">★ SOLO</div><div id="mDog" class="mBtn dog">🐾</div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
+  <script src="./game.js"></script>
+</body>
+</html>
