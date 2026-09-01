@@ -12,6 +12,7 @@
     button,input{font:inherit}
     button{border:1px solid #454b58;background:#171b22;color:#fff;border-radius:10px;padding:10px 15px;cursor:pointer;font-weight:700}
     button:hover{background:#222833}
+    button.sound-off{border-color:#64748b;background:#1f2937;color:#cbd5e1;box-shadow:none!important}
     .primary{background:linear-gradient(135deg,#7c3aed,#db2777);border-color:#a855f7;font-size:18px}
     .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,6,8,.94);z-index:40;padding:18px}
     .hidden{display:none!important}
@@ -21,12 +22,13 @@
     .tagline{color:#d4d4d8;margin:14px 0 24px;font-size:18px}
     .menu-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
     .menu-actions .primary{grid-column:1/-1}
+    .menu-actions #btnSoundMenu{grid-column:1/-1}
     .name-row{display:flex;gap:10px;align-items:center;background:#0d1015;border:1px solid #303540;padding:12px;border-radius:12px}
     .name-row input{flex:1;min-width:0;background:#050608;color:white;border:1px solid #414754;border-radius:8px;padding:9px}
     .story{background:#11151b;border:1px solid #323844;border-radius:14px;padding:15px;margin-top:18px;color:#e4e4e7}
     .story b{color:#bef264}
     #game{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
-    canvas{max-width:100%;max-height:100%}
+    canvas{max-width:100%;max-height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
     #hud{position:fixed;left:14px;right:14px;top:12px;z-index:20;display:flex;gap:10px;align-items:flex-start;pointer-events:none}
     .hud-card{background:rgba(5,7,10,.8);backdrop-filter:blur(5px);border:1px solid rgba(100,116,139,.45);border-radius:12px;padding:9px 11px;min-width:180px}
     .hud-grow{flex:1;min-width:300px}
@@ -36,13 +38,20 @@
     #greenBar{background:linear-gradient(90deg,#4d7c0f,#84cc16,#bef264)}
     #rockBar{background:linear-gradient(90deg,#7c3aed,#d946ef,#f0abfc)}
     #dogBar{background:linear-gradient(90deg,#d97706,#f59e0b,#fde68a)}
+    #stunBar{background:linear-gradient(90deg,#7e22ce,#d946ef,#fde047)}
+    #bossWrap{margin-top:7px}
+    #bossBar{background:linear-gradient(90deg,#be123c,#f97316,#fde047)}
+    #windWrap{margin-top:6px;color:#bfdbfe;font-size:12px;font-weight:900}
     #mission{font-weight:900;font-size:13px}
     #status{font-size:12px;color:#fde68a;margin-top:4px;min-height:16px}
     .stats{display:flex;gap:14px;font-size:13px;white-space:nowrap}
     .stats b{font-size:16px}
     #controlsHelp{position:fixed;left:14px;bottom:12px;z-index:20;background:rgba(5,7,10,.78);border:1px solid #374151;border-radius:10px;padding:8px 10px;font-size:12px;color:#d4d4d8;pointer-events:none}
+    #soundToggle{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:31;border:2px solid #a855f7;background:rgba(17,24,39,.9);box-shadow:0 0 22px rgba(168,85,247,.24);min-width:144px}
     #powerHint{position:fixed;right:14px;bottom:14px;z-index:21;background:linear-gradient(135deg,#92400e,#d97706);border:2px solid #fbbf24;border-radius:14px;padding:11px 14px;font-weight:1000;box-shadow:0 0 30px rgba(245,158,11,.25);pointer-events:none;opacity:.35;transition:.2s}
     #powerHint.ready{opacity:1;transform:scale(1.04)}
+    #stunHint{position:fixed;right:14px;bottom:72px;z-index:21;background:linear-gradient(135deg,#581c87,#a21caf);border:2px solid #fde047;border-radius:14px;padding:11px 14px;font-weight:1000;box-shadow:0 0 30px rgba(217,70,239,.3);pointer-events:none;opacity:.35;transition:.2s}
+    #stunHint.ready{opacity:1;transform:scale(1.04)}
     .content h2{margin-top:0}
     .content p,.content li{line-height:1.55;color:#e4e4e7}
     .key{display:inline-block;background:#090b0f;border:1px solid #525866;border-bottom-width:3px;border-radius:6px;padding:2px 7px;font-weight:900}
@@ -59,7 +68,9 @@
       .mBtn{width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(30,41,59,.82);border:2px solid #94a3b8;font-weight:1000;user-select:none}
       .mBtn.big{grid-column:1/3;border-radius:16px;width:123px;background:rgba(126,34,206,.82)}
       .mBtn.dog{background:rgba(180,83,9,.85)}
-      #powerHint{display:none}
+      .mBtn.stun{background:rgba(162,28,175,.9);border-color:#fde047}
+      #powerHint,#stunHint{display:none}
+      #soundToggle{bottom:132px;min-width:132px;padding:8px 10px;font-size:12px}
     }
   </style>
 </head>
@@ -70,40 +81,53 @@
     <div class="hud-card hud-grow">
       <div id="mission">OBJETIVO: destruí 18 macetas antes de que la casa llegue a 100% verde</div>
       <div id="status"></div>
+      <div id="bossWrap" class="hidden"><div class="label"><span>🌿 <span id="bossName">TREPADORA MAYOR</span></span><span id="bossText">34/34</span></div><div class="meter"><div id="bossBar" class="bar" style="width:100%"></div></div></div>
+      <div id="windWrap" class="hidden">💨 VIENTO: <span id="windText">▶ 75</span> · desvía las ondas</div>
     </div>
     <div class="hud-card">
       <div class="label"><span>🌿 CASA VERDE</span><span id="greenText">0%</span></div><div class="meter"><div id="greenBar" class="bar"></div></div>
       <div class="label" style="margin-top:6px"><span>🤘 ROCK</span><span id="rockText">0%</span></div><div class="meter"><div id="rockBar" class="bar"></div></div>
       <div class="label" style="margin-top:6px"><span>🐾 POWER PERRAS</span><span id="dogText">0%</span></div><div class="meter"><div id="dogBar" class="bar"></div></div>
+      <div class="label" style="margin-top:6px"><span>🔊 RIFF ATURDIDOR</span><span id="stunText">50%</span></div><div class="meter"><div id="stunBar" class="bar" style="width:50%"></div></div>
     </div>
-    <div class="hud-card stats"><span>💥 <b id="destroyed">0</b>/18</span><span>⭐ <b id="score">0</b></span><span>⏱ <b id="time">00:00</b></span></div>
+    <div class="hud-card stats"><span>💥 <b id="destroyed">0</b>/<b id="goal">18</b></span><span>🔥 x<b id="combo">1</b></span><span>⭐ <b id="score">0</b></span><span>⏱ <b id="time">00:00</b></span></div>
   </div>
 
-  <div id="controlsHelp" class="hidden"><b>WASD/Flechas</b> mover · <b>J/K/L</b> riffs · <b>ESPACIO</b> Solo · <b>P</b> Power Perras</div>
+  <div id="controlsHelp" class="hidden"><b>WASD/Flechas</b> mover · <b>J/K/L</b> riffs · <b>ESPACIO</b> Solo · <b>P</b> Perras · <b>F</b> Aturdir · <b>M</b> sonido</div>
+  <button id="soundToggle" class="hidden" type="button" aria-pressed="true" aria-label="Silenciar todo el sonido">🔊 SONIDO ON</button>
   <div id="powerHint" class="hidden">🐾 P — ¡POWER PERRAS!</div>
+  <div id="stunHint" class="hidden">🔊 F — ¡RIFF ATURDIDOR!</div>
 
   <div id="start" class="overlay">
     <div class="menu-card">
       <h1 class="logo">Rock <span>& Roots</span></h1>
-      <p class="tagline">Ella llena la casa de plantas. Él intenta recuperar el living a puro riff.</p>
+      <p class="tagline">Ella llena la casa de plantas. Él intenta recuperarla habitación por habitación, a puro riff.</p>
       <div class="name-row"><label for="playerName"><b>Jugador</b></label><input id="playerName" maxlength="18" placeholder="Tu nombre"></div>
-      <div class="story"><b>NIVEL 1 · EL LIVING</b><br>Ella recorre la habitación colocando macetas. Destruilas con la guitarra antes de que la barra <b>CASA VERDE</b> llegue al 100%.</div>
+      <div class="story"><b>TRES NIVELES · LIVING, COCINA Y BALCÓN</b><br>Recuperá la casa habitación por habitación. En el balcón, la tormenta desvía tus ondas antes del enfrentamiento final con la <b>Monstera Reina</b>.</div>
       <div class="menu-actions">
         <button id="btnPlay" class="primary">🎸 JUGAR</button>
         <button id="btnHow">🎮 CÓMO JUGAR</button>
         <button id="btnRecords">🏆 RÉCORDS</button>
         <button id="btnCredits">🎬 CRÉDITOS</button>
+        <button id="btnSoundMenu" type="button" aria-pressed="true" aria-label="Silenciar todo el sonido">🔊 SONIDO ON</button>
       </div>
     </div>
   </div>
 
   <div id="how" class="overlay hidden"><div class="menu-card content">
     <h2>Cómo jugar</h2>
-    <p><span class="key">WASD</span> o flechas para moverte. Ella pone macetas en distintos rincones del living; vos no la atacás a ella, solo a las plantas.</p>
+    <p><span class="key">WASD</span> o flechas para moverte. Ella pone macetas por el living, la cocina y el balcón; vos no la atacás a ella, solo a las plantas.</p>
     <p><span class="key">J</span> Grave: onda ancha. <span class="key">K</span> Riff: ataque rápido. <span class="key">L</span> Agudo: más daño.</p>
+    <p><span class="key">M</span> o el botón <b>SONIDO ON/OFF</b> activan o silencian todo el audio. El juego recuerda tu elección.</p>
     <p>Romper plantas llena la barra <b>ROCK</b>. Al 100%, <span class="key">ESPACIO</span> activa un solo que golpea todas las macetas.</p>
     <p>También cargás <b>POWER PERRAS</b>. Al 100%, <span class="key">P</span> llama a las dos perras: corren a las macetas, <b>levantan la patita</b> y las secan. 🐾💦</p>
-    <p><b>Ganás</b> al destruir 18 macetas. <b>Perdés</b> si la casa llega a 100% verde.</p>
+    <p>Romper plantas también carga el <b>RIFF ATURDIDOR</b>. Al 100%, presioná <span class="key">F</span>: una gran onda de sonido la marea, cambia su postura y evita que agregue macetas durante 6 segundos.</p>
+    <p><b>Combos:</b> destruí otra planta antes de 3,5 segundos para multiplicar el puntaje hasta x5.</p>
+    <p><b>Nivel 2 · Cocina:</b> después de 12 macetas aparece la Trepadora Mayor. Golpeala con tus riffs; Valeria intentará regarla para recuperar su vida.</p>
+    <p><b>Nivel 3 · Balcón:</b> el viento cambia de dirección y desvía las ondas musicales. Algunas macetas cuelgan y se balancean, por lo que cuesta más acertarles.</p>
+    <p>Recogé los <b>vinilos</b> 💿 antes de que desaparezcan: suman 250 puntos y recargan ROCK, POWER PERRAS y RIFF ATURDIDOR. Después de 14 macetas aparece la Monstera Reina.</p>
+    <p>La velocidad de plantado y el avance de CASA VERDE fueron reducidos para que la partida sea más larga y equilibrada.</p>
+    <p><b>Ganás</b> al recuperar los tres escenarios y derrotar a la Monstera Reina. <b>Perdés</b> si la casa llega a 100% verde.</p>
     <div class="close-row"><button data-close="how">Volver</button></div>
   </div></div>
 
@@ -126,6 +150,7 @@
   <div id="mobileBtns" class="mobile">
     <div id="mJ" class="mBtn">J</div><div id="mK" class="mBtn">K</div><div id="mL" class="mBtn">L</div>
     <div id="mSolo" class="mBtn big">★ SOLO</div><div id="mDog" class="mBtn dog">🐾</div>
+    <div id="mStun" class="mBtn stun">🔊</div>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
